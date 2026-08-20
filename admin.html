@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Pitambar Travels - Admin Panel</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f9;
+      color: #172033;
+    }
+
+    header {
+      background: #071b3a;
+      color: white;
+      padding: 20px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 26px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      color: #cbd5e1;
+    }
+
+    .container {
+      padding: 20px;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 5px 20px rgba(0,0,0,.08);
+    }
+
+    .stat h2 {
+      margin: 0;
+      color: #ff9800;
+    }
+
+    .stat p {
+      margin-bottom: 0;
+      color: #687386;
+    }
+
+    .booking {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      margin-bottom: 15px;
+      box-shadow: 0 5px 20px rgba(0,0,0,.08);
+    }
+
+    .booking h3 {
+      margin-top: 0;
+    }
+
+    .booking p {
+      margin: 8px 0;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    button, a.button {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .whatsapp {
+      background: #25D366;
+      color: white;
+    }
+
+    .call {
+      background: #071b3a;
+      color: white;
+    }
+
+    .status-select {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #687386;
+    }
+
+    @media(max-width: 600px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .container {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Pitambar Travels Admin</h1>
+  <p>Manage customer enquiries</p>
+</header>
+
+<div class="container">
+
+  <div class="stats">
+    <div class="stat">
+      <h2 id="total">0</h2>
+      <p>Total Enquiries</p>
+    </div>
+
+    <div class="stat">
+      <h2 id="new">0</h2>
+      <p>New Enquiries</p>
+    </div>
+
+    <div class="stat">
+      <h2 id="contacted">0</h2>
+      <p>Contacted</p>
+    </div>
+  </div>
+
+  <div id="bookings">
+    <div class="loading">
+      Loading enquiries...
+    </div>
+  </div>
+
+</div>
+
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  doc,
+  updateDoc,
+  query,
+  orderBy
+}
+from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
+
+
+const firebaseConfig = {
+
+  apiKey: "AIzaSyDN07FF45rtGve2ejoqEPjALs5qYjxTJ_8",
+
+  authDomain: "ur-travels.firebaseapp.com",
+
+  projectId: "ur-travels",
+
+  storageBucket: "ur-travels.firebasestorage.app",
+
+  messagingSenderId: "608226152831",
+
+  appId: "1:608226152831:web:3e96c4a3c5570db4fe8a4a",
+
+  measurementId: "G-9X63E8T9BW"
+
+};
+
+
+const app = initializeApp(firebaseConfig);
+
+const db = getFirestore(app);
+
+
+async function loadBookings() {
+
+  const bookingsDiv =
+    document.getElementById("bookings");
+
+  try {
+
+    const q = query(
+      collection(db, "bookings"),
+      orderBy("createdAt", "desc")
+    );
+
+    const snapshot = await getDocs(q);
+
+    bookingsDiv.innerHTML = "";
+
+    let total = 0;
+    let newCount = 0;
+    let contactedCount = 0;
+
+
+    snapshot.forEach((document) => {
+
+      total++;
+
+      const data = document.data();
+
+      const status = data.status || "new";
+
+      if (status === "new") {
+        newCount++;
+      }
+
+      if (status === "contacted") {
+        contactedCount++;
+      }
+
+
+      const phone =
+        data.phone || "";
+
+      const cleanPhone =
+        phone.replace(/\D/g, "");
+
+
+      bookingsDiv.innerHTML += `
+
+        <div class="booking">
+
+          <h3>
+            ${data.name || "Customer"}
+          </h3>
+
+          <p>📱 ${phone}</p>
+
+          <p>
+            📍 ${data.from || "-"}
+            →
+            ${data.to || "-"}
+          </p>
+
+          <p>
+            🚗 ${data.service || "-"}
+          </p>
+
+          <p>
+            📅 ${data.travelDate || "-"}
+          </p>
+
+          <p>
+            💬 ${data.message || "No additional requirements"}
+          </p>
+
+
+          <div class="buttons">
+
+            <a
+              class="button call"
+              href="tel:${cleanPhone}"
+            >
+              📞 Call
+            </a>
+
+
+            <a
+              class="button whatsapp"
+              target="_blank"
+              href="https://wa.me/91${cleanPhone}"
+            >
+              WhatsApp
+            </a>
+
+
+            <select
+              class="status-select"
+              onchange="changeStatus('${document.id}', this.value)"
+            >
+
+              <option value="new"
+                ${status === "new" ? "selected" : ""}
+              >
+                🆕 New
+              </option>
+
+              <option value="contacted"
+                ${status === "contacted" ? "selected" : ""}
+              >
+                📞 Contacted
+              </option>
+
+              <option value="confirmed"
+                ${status === "confirmed" ? "selected" : ""}
+              >
+                ✅ Confirmed
+              </option>
+
+              <option value="completed"
+                ${status === "completed" ? "selected" : ""}
+              >
+                🎉 Completed
+              </option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+      `;
+
+    });
+
+
+    document.getElementById("total").innerText = total;
+
+    document.getElementById("new").innerText = newCount;
+
+    document.getElementById("contacted").innerText =
+      contactedCount;
+
+
+    if (total === 0) {
+
+      bookingsDiv.innerHTML =
+        "<div class='loading'>No enquiries found.</div>";
+
+    }
+
+  }
+
+  catch (error) {
+
+    console.error(error);
+
+    bookingsDiv.innerHTML =
+      "<div class='loading'>❌ Error loading enquiries.</div>";
+
+  }
+
+}
+
+
+window.changeStatus =
+async function(id, newStatus) {
+
+  try {
+
+    await updateDoc(
+      doc(db, "bookings", id),
+      {
+        status: newStatus
+      }
+    );
+
+    alert("Status updated successfully!");
+
+    loadBookings();
+
+  }
+
+  catch (error) {
+
+    console.error(error);
+
+    alert("Error updating status.");
+
+  }
+
+};
+
+
+loadBookings();
+
+</script>
+
+</body>
+</html>
