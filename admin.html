@@ -40,9 +40,91 @@
       margin: auto;
     }
 
+    /* LOGIN */
+
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #071b3a;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 400px;
+      background: white;
+      padding: 30px;
+      border-radius: 18px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.2);
+    }
+
+    .login-box h2 {
+      margin-top: 0;
+      text-align: center;
+      color: #071b3a;
+    }
+
+    .login-box p {
+      text-align: center;
+      color: #687386;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border: 1px solid #d7dce5;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 14px;
+      margin-top: 18px;
+      border: none;
+      border-radius: 8px;
+      background: #ffb703;
+      color: #071b3a;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .login-status {
+      margin-top: 15px;
+      text-align: center;
+      color: #d32f2f;
+    }
+
+    /* ADMIN */
+
+    #adminPanel {
+      display: none;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .logout-btn {
+      background: #dc3545;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
     .stats {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 15px;
       margin-bottom: 20px;
     }
@@ -87,7 +169,8 @@
       margin-top: 15px;
     }
 
-    button, a.button {
+    button,
+    a.button {
       padding: 11px 16px;
       border: none;
       border-radius: 8px;
@@ -118,7 +201,8 @@
       color: #687386;
     }
 
-    @media(max-width: 600px) {
+    @media(max-width: 700px) {
+
       .stats {
         grid-template-columns: 1fr;
       }
@@ -126,280 +210,583 @@
       .container {
         padding: 12px;
       }
+
+      .top-bar {
+        align-items: flex-start;
+      }
+
     }
   </style>
 </head>
 
 <body>
 
-<header>
-  <h1>Pitambar Travels Admin</h1>
-  <p>Manage customer enquiries</p>
-</header>
+  <!-- LOGIN SCREEN -->
 
-<div class="container">
+  <div id="loginScreen">
 
-  <div class="stats">
-    <div class="stat">
-      <h2 id="total">0</h2>
-      <p>Total Enquiries</p>
+    <div class="login-box">
+
+      <h2>🔐 Admin Login</h2>
+
+      <p>Pitambar Travels Admin Panel</p>
+
+      <input
+        type="email"
+        id="email"
+        placeholder="Admin Email"
+        required
+      >
+
+      <input
+        type="password"
+        id="password"
+        placeholder="Password"
+        required
+      >
+
+      <button
+        class="login-btn"
+        id="loginBtn"
+      >
+        Login
+      </button>
+
+      <div
+        class="login-status"
+        id="loginStatus"
+      ></div>
+
     </div>
 
-    <div class="stat">
-      <h2 id="new">0</h2>
-      <p>New Enquiries</p>
-    </div>
-
-    <div class="stat">
-      <h2 id="contacted">0</h2>
-      <p>Contacted</p>
-    </div>
   </div>
 
-  <div id="bookings">
-    <div class="loading">
-      Loading enquiries...
-    </div>
-  </div>
 
-</div>
+  <!-- ADMIN PANEL -->
 
+  <div id="adminPanel">
 
-<script type="module">
+    <header>
 
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+      <div class="top-bar">
 
-import {
-  getFirestore,
-  collection,
-  getDocs,
-  doc,
-  updateDoc,
-  query,
-  orderBy
-}
-from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
-
-
-const firebaseConfig = {
-
-  apiKey: "AIzaSyDN07FF45rtGve2ejoqEPjALs5qYjxTJ_8",
-
-  authDomain: "ur-travels.firebaseapp.com",
-
-  projectId: "ur-travels",
-
-  storageBucket: "ur-travels.firebasestorage.app",
-
-  messagingSenderId: "608226152831",
-
-  appId: "1:608226152831:web:3e96c4a3c5570db4fe8a4a",
-
-  measurementId: "G-9X63E8T9BW"
-
-};
-
-
-const app = initializeApp(firebaseConfig);
-
-const db = getFirestore(app);
-
-
-async function loadBookings() {
-
-  const bookingsDiv =
-    document.getElementById("bookings");
-
-  try {
-
-    const q = query(
-      collection(db, "bookings"),
-      orderBy("createdAt", "desc")
-    );
-
-    const snapshot = await getDocs(q);
-
-    bookingsDiv.innerHTML = "";
-
-    let total = 0;
-    let newCount = 0;
-    let contactedCount = 0;
-
-
-    snapshot.forEach((document) => {
-
-      total++;
-
-      const data = document.data();
-
-      const status = data.status || "new";
-
-      if (status === "new") {
-        newCount++;
-      }
-
-      if (status === "contacted") {
-        contactedCount++;
-      }
-
-
-      const phone =
-        data.phone || "";
-
-      const cleanPhone =
-        phone.replace(/\D/g, "");
-
-
-      bookingsDiv.innerHTML += `
-
-        <div class="booking">
-
-          <h3>
-            ${data.name || "Customer"}
-          </h3>
-
-          <p>📱 ${phone}</p>
-
-          <p>
-            📍 ${data.from || "-"}
-            →
-            ${data.to || "-"}
+        <div>
+          <h1>Pitambar Travels Admin</h1>
+          <p id="adminEmail">
+            Manage customer enquiries
           </p>
-
-          <p>
-            🚗 ${data.service || "-"}
-          </p>
-
-          <p>
-            📅 ${data.travelDate || "-"}
-          </p>
-
-          <p>
-            💬 ${data.message || "No additional requirements"}
-          </p>
-
-
-          <div class="buttons">
-
-            <a
-              class="button call"
-              href="tel:${cleanPhone}"
-            >
-              📞 Call
-            </a>
-
-
-            <a
-              class="button whatsapp"
-              target="_blank"
-              href="https://wa.me/91${cleanPhone}"
-            >
-              WhatsApp
-            </a>
-
-
-            <select
-              class="status-select"
-              onchange="changeStatus('${document.id}', this.value)"
-            >
-
-              <option value="new"
-                ${status === "new" ? "selected" : ""}
-              >
-                🆕 New
-              </option>
-
-              <option value="contacted"
-                ${status === "contacted" ? "selected" : ""}
-              >
-                📞 Contacted
-              </option>
-
-              <option value="confirmed"
-                ${status === "confirmed" ? "selected" : ""}
-              >
-                ✅ Confirmed
-              </option>
-
-              <option value="completed"
-                ${status === "completed" ? "selected" : ""}
-              >
-                🎉 Completed
-              </option>
-
-            </select>
-
-          </div>
-
         </div>
 
-      `;
+        <button
+          class="logout-btn"
+          id="logoutBtn"
+        >
+          Logout
+        </button>
 
-    });
+      </div>
+
+    </header>
 
 
-    document.getElementById("total").innerText = total;
+    <div class="container">
 
-    document.getElementById("new").innerText = newCount;
+      <div class="stats">
 
-    document.getElementById("contacted").innerText =
-      contactedCount;
+        <div class="stat">
+          <h2 id="total">0</h2>
+          <p>Total Enquiries</p>
+        </div>
+
+        <div class="stat">
+          <h2 id="new">0</h2>
+          <p>New Enquiries</p>
+        </div>
+
+        <div class="stat">
+          <h2 id="contacted">0</h2>
+          <p>Contacted</p>
+        </div>
+
+        <div class="stat">
+          <h2 id="confirmed">0</h2>
+          <p>Confirmed</p>
+        </div>
+
+      </div>
 
 
-    if (total === 0) {
+      <div id="bookings">
+
+        <div class="loading">
+          Loading enquiries...
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <script type="module">
+
+    import {
+      initializeApp
+    }
+    from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+
+
+    import {
+      getFirestore,
+      collection,
+      getDocs,
+      doc,
+      updateDoc,
+      query,
+      orderBy
+    }
+    from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
+
+
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    }
+    from "https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js";
+
+
+    const firebaseConfig = {
+
+      apiKey: "AIzaSyDN07FF45rtGve2ejoqEPjALs5qYjxTJ_8",
+
+      authDomain: "ur-travels.firebaseapp.com",
+
+      projectId: "ur-travels",
+
+      storageBucket: "ur-travels.firebasestorage.app",
+
+      messagingSenderId: "608226152831",
+
+      appId: "1:608226152831:web:3e96c4a3c5570db4fe8a4a",
+
+      measurementId: "G-9X63E8T9BW"
+
+    };
+
+
+    const ADMIN_EMAIL =
+      "sohilmemon448@yahoo.com";
+
+
+    const app =
+      initializeApp(firebaseConfig);
+
+
+    const db =
+      getFirestore(app);
+
+
+    const auth =
+      getAuth(app);
+
+
+    const loginScreen =
+      document.getElementById("loginScreen");
+
+
+    const adminPanel =
+      document.getElementById("adminPanel");
+
+
+    const loginStatus =
+      document.getElementById("loginStatus");
+
+
+    // LOGIN
+
+    document
+      .getElementById("loginBtn")
+      .addEventListener("click", async () => {
+
+        const email =
+          document
+            .getElementById("email")
+            .value
+            .trim();
+
+        const password =
+          document
+            .getElementById("password")
+            .value;
+
+
+        if (!email || !password) {
+
+          loginStatus.innerText =
+            "Please enter email and password.";
+
+          return;
+
+        }
+
+
+        loginStatus.innerText =
+          "Logging in...";
+
+
+        try {
+
+          const userCredential =
+            await signInWithEmailAndPassword(
+              auth,
+              email,
+              password
+            );
+
+
+          if (
+            userCredential.user.email
+              .toLowerCase()
+            !==
+            ADMIN_EMAIL.toLowerCase()
+          ) {
+
+            await signOut(auth);
+
+            loginStatus.innerText =
+              "❌ You are not authorized.";
+
+            return;
+
+          }
+
+
+          loginStatus.innerText =
+            "";
+
+
+        }
+
+        catch (error) {
+
+          console.error(error);
+
+          loginStatus.innerText =
+            "❌ Invalid email or password.";
+
+        }
+
+      });
+
+
+    // LOGOUT
+
+    document
+      .getElementById("logoutBtn")
+      .addEventListener("click", async () => {
+
+        await signOut(auth);
+
+      });
+
+
+    // CHECK LOGIN STATE
+
+    onAuthStateChanged(
+      auth,
+      async (user) => {
+
+        if (
+          user &&
+          user.email &&
+          user.email.toLowerCase()
+          ===
+          ADMIN_EMAIL.toLowerCase()
+        ) {
+
+          loginScreen.style.display =
+            "none";
+
+
+          adminPanel.style.display =
+            "block";
+
+
+          document
+            .getElementById("adminEmail")
+            .innerText =
+              user.email;
+
+
+          loadBookings();
+
+        }
+
+        else {
+
+          loginScreen.style.display =
+            "flex";
+
+
+          adminPanel.style.display =
+            "none";
+
+        }
+
+      }
+    );
+
+
+    // LOAD BOOKINGS
+
+    async function loadBookings() {
+
+      const bookingsDiv =
+        document.getElementById("bookings");
+
 
       bookingsDiv.innerHTML =
-        "<div class='loading'>No enquiries found.</div>";
+        "<div class='loading'>Loading enquiries...</div>";
+
+
+      try {
+
+        const q = query(
+          collection(db, "bookings"),
+          orderBy("createdAt", "desc")
+        );
+
+
+        const snapshot =
+          await getDocs(q);
+
+
+        bookingsDiv.innerHTML =
+          "";
+
+
+        let total = 0;
+        let newCount = 0;
+        let contactedCount = 0;
+        let confirmedCount = 0;
+
+
+        snapshot.forEach((document) => {
+
+          total++;
+
+
+          const data =
+            document.data();
+
+
+          const status =
+            data.status || "new";
+
+
+          if (status === "new") {
+            newCount++;
+          }
+
+
+          if (status === "contacted") {
+            contactedCount++;
+          }
+
+
+          if (status === "confirmed") {
+            confirmedCount++;
+          }
+
+
+          const phone =
+            data.phone || "";
+
+
+          const cleanPhone =
+            phone.replace(/\D/g, "");
+
+
+          bookingsDiv.innerHTML += `
+
+            <div class="booking">
+
+              <h3>
+                ${data.name || "Customer"}
+              </h3>
+
+              <p>📱 ${phone}</p>
+
+              <p>
+                📍 ${data.from || "-"}
+                →
+                ${data.to || "-"}
+              </p>
+
+              <p>
+                🚗 ${data.service || "-"}
+              </p>
+
+              <p>
+                📅 ${data.travelDate || "-"}
+              </p>
+
+              <p>
+                💬 ${data.message || "No additional requirements"}
+              </p>
+
+
+              <div class="buttons">
+
+                <a
+                  class="button call"
+                  href="tel:${cleanPhone}"
+                >
+                  📞 Call
+                </a>
+
+
+                <a
+                  class="button whatsapp"
+                  target="_blank"
+                  href="https://wa.me/91${cleanPhone}"
+                >
+                  WhatsApp
+                </a>
+
+
+                <select
+                  class="status-select"
+                  onchange="changeStatus('${document.id}', this.value)"
+                >
+
+                  <option
+                    value="new"
+                    ${status === "new" ? "selected" : ""}
+                  >
+                    🆕 New
+                  </option>
+
+
+                  <option
+                    value="contacted"
+                    ${status === "contacted" ? "selected" : ""}
+                  >
+                    📞 Contacted
+                  </option>
+
+
+                  <option
+                    value="confirmed"
+                    ${status === "confirmed" ? "selected" : ""}
+                  >
+                    ✅ Confirmed
+                  </option>
+
+
+                  <option
+                    value="completed"
+                    ${status === "completed" ? "selected" : ""}
+                  >
+                    🎉 Completed
+                  </option>
+
+                </select>
+
+              </div>
+
+            </div>
+
+          `;
+
+        });
+
+
+        document
+          .getElementById("total")
+          .innerText =
+            total;
+
+
+        document
+          .getElementById("new")
+          .innerText =
+            newCount;
+
+
+        document
+          .getElementById("contacted")
+          .innerText =
+            contactedCount;
+
+
+        document
+          .getElementById("confirmed")
+          .innerText =
+            confirmedCount;
+
+
+        if (total === 0) {
+
+          bookingsDiv.innerHTML =
+            "<div class='loading'>No enquiries found.</div>";
+
+        }
+
+      }
+
+      catch (error) {
+
+        console.error(error);
+
+
+        bookingsDiv.innerHTML =
+          `<div class="loading">
+            ❌ Error loading enquiries.<br><br>
+            <small>${error.message}</small>
+          </div>`;
+
+      }
 
     }
 
-  }
 
-  catch (error) {
+    // CHANGE STATUS
 
-    console.error(error);
+    window.changeStatus =
+    async function(id, newStatus) {
 
-    bookingsDiv.innerHTML =
-      "<div class='loading'>❌ Error loading enquiries.</div>";
+      try {
 
-  }
+        await updateDoc(
+          doc(db, "bookings", id),
+          {
+            status: newStatus
+          }
+        );
 
-}
 
+        loadBookings();
 
-window.changeStatus =
-async function(id, newStatus) {
-
-  try {
-
-    await updateDoc(
-      doc(db, "bookings", id),
-      {
-        status: newStatus
       }
-    );
 
-    alert("Status updated successfully!");
+      catch (error) {
 
-    loadBookings();
+        console.error(error);
 
-  }
+        alert(
+          "Error updating status: " +
+          error.message
+        );
 
-  catch (error) {
+      }
 
-    console.error(error);
+    };
 
-    alert("Error updating status.");
-
-  }
-
-};
-
-
-loadBookings();
-
-</script>
+  </script>
 
 </body>
 </html>
